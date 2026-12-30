@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entre ábaco y zuzón</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuentes editoriales: Playfair Display para títulos y Inter para interfaz -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FAF6F0;
+            color: #2C241E;
+        }
+        .font-serif-editorial {
+            font-family: 'Playfair Display', serif;
+        }
+        /* Animación sutil de entrada */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+        /* Canvas de confeti */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+        /* Barra de desplazamiento personalizada */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F0E8DC;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C8B8A2;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-amber-200 selection:text-amber-900">
+    <!-- Canvas para confeti de celebración -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Notificación / Toast personalizado (reemplazo de alert) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+    <!-- Modal de confirmación / mensaje -->
+    <div id="custom-modal" class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+        <div class="bg-[#FFFCF7] border border-stone-200 rounded-2xl shadow-xl max-w-md w-full p-6 animate-fade-in">
+            <h3 id="modal-title" class="font-serif-editorial text-2xl font-bold text-stone-800 mb-2">Título</h3>
+            <p id="modal-message" class="text-stone-600 text-sm mb-6 leading-relaxed">Mensaje</p>
+            <div class="flex justify-end gap-3">
+                <button id="modal-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-stone-600 hover:bg-stone-100 transition-colors hidden">Cancelar</button>
+                <button id="modal-confirm-btn" class="px-5 py-2 rounded-xl text-sm font-semibold bg-amber-700 hover:bg-amber-800 text-white shadow-sm transition-colors">Aceptar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Encabezado editorial -->
+    <header class="border-b border-stone-200/80 bg-[#FFFCF7]/90 backdrop-blur sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+            <button id="header-home-btn" class="text-left group focus:outline-none">
+                <h1 class="font-serif-editorial text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight group-hover:text-amber-800 transition-colors">
+                    Entre <span class="italic text-amber-700">ábaco</span> y <span class="italic text-amber-700">zuzón</span>
+                </h1>
+                <p class="text-xs sm:text-sm text-stone-500 font-medium tracking-wide">El clásico juego de diccionario en línea</p>
+            </button>
+            <div id="room-badge" class="hidden items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">
+                <span class="text-xs uppercase tracking-wider font-semibold text-amber-800">Sala:</span>
+                <span id="room-code-display" class="font-mono font-bold text-amber-900 text-sm">------</span>
+                <button id="copy-code-btn" title="Copiar código" class="ml-1 text-amber-700 hover:text-amber-900 p-1 rounded hover:bg-amber-100 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenedor principal -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 py-8 sm:py-10">
+
+        <!-- VISTA 1: LOBBY / INICIO -->
+        <section id="view-lobby" class="animate-fade-in">
+            <div class="text-center max-w-2xl mx-auto mb-10">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100/70 border border-amber-200/80 text-amber-900 text-xs font-semibold tracking-wide uppercase mb-4">
+                    <span>📖 Edición Digital</span>
+                </div>
+                <h2 class="font-serif-editorial text-4xl sm:text-5xl font-bold text-stone-900 mb-4 leading-tight">
+                    Acorrala la palabra secreta
+                </h2>
+                <p class="text-stone-600 text-base sm:text-lg leading-relaxed">
+                    Un jugador piensa en una palabra del diccionario. El otro debe adivinarla guiándose únicamente por el orden alfabético entre <strong>ábaco</strong> y <strong>zuzón</strong>.
+                </p>
+            </div>
+
+            <!-- Tarjeta de identificación -->
+            <div class="bg-[#FFFCF7] border border-stone-200/90 rounded-2xl shadow-sm p-6 mb-6 max-w-md mx-auto">
+                <label for="player-name" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-2">Tu nombre de jugador</label>
+                <input type="text" id="player-name" maxlength="20" placeholder="Ej. Cervantes, Emilia, Lucía..."
+                    class="w-full px-4 py-3 rounded-xl border border-stone-300 bg-white text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600 transition-all text-base">
+                <p id="auth-status" class="text-xs text-stone-400 mt-2 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Conectando al servidor...
+                </p>
+            </div>
+
+            <!-- Opciones de juego -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <!-- Crear Sala Online -->
+                <div class="bg-[#FFFCF7] border border-stone-200/90 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
+                    <div>
+                        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center mb-4">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        </div>
+                        <h3 class="font-serif-editorial text-xl font-bold text-stone-900 mb-2">Crear sala online</h3>
+                        <p class="text-sm text-stone-600 mb-4">Genera un código único para invitar a un amigo. Elige tu rol inicial:</p>
+                        
+                        <div class="grid grid-cols-2 gap-2 mb-5">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="create-role" value="guide" checked class="peer sr-only">
+                                <div class="p-2.5 rounded-xl border border-stone-200 bg-stone-50 text-center text-xs font-semibold text-stone-600 peer-checked:bg-amber-700 peer-checked:text-white peer-checked:border-amber-700 transition-all">
+                                    ✍️ Ser Guía<br><span class="font-normal opacity-85">Escojo palabra</span>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="create-role" value="guesser" class="peer sr-only">
+                                <div class="p-2.5 rounded-xl border border-stone-200 bg-stone-50 text-center text-xs font-semibold text-stone-600 peer-checked:bg-amber-700 peer-checked:text-white peer-checked:border-amber-700 transition-all">
+                                    🔍 Adivinador<br><span class="font-normal opacity-85">Intento acertar</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    <button id="btn-create-room" class="w-full py-3 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-semibold text-sm shadow-sm transition-colors">
+                        Crear nueva sala
+                    </button>
+                </div>
+
+                <!-- Unirse a Sala Online -->
+                <div class="bg-[#FFFCF7] border border-stone-200/90 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
+                    <div>
+                        <div class="w-10 h-10 rounded-xl bg-stone-100 text-stone-700 flex items-center justify-center mb-4">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path></svg>
+                        </div>
+                        <h3 class="font-serif-editorial text-xl font-bold text-stone-900 mb-2">Unirse a una sala</h3>
+                        <p class="text-sm text-stone-600 mb-4">Introduce el código de 5 letras que compartió tu amigo para entrar a la partida.</p>
+                        <input type="text" id="join-code-input" maxlength="6" placeholder="CÓDIGO (ej. A4B9X)"
+                            class="w-full px-4 py-2.5 mb-5 rounded-xl border border-stone-300 bg-white text-center font-mono font-bold uppercase tracking-widest text-stone-800 focus:outline-none focus:ring-2 focus:ring-stone-600">
+                    </div>
+                    <button id="btn-join-room" class="w-full py-3 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-semibold text-sm shadow-sm transition-colors">
+                        Entrar a la sala
+                    </button>
+                </div>
+
+                <!-- Jugar solo vs Máquina -->
+                <div class="bg-[#FFFCF7] border border-stone-200/90 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
+                    <div>
+                        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center mb-4">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                        </div>
+                        <h3 class="font-serif-editorial text-xl font-bold text-stone-900 mb-2">Jugar solo</h3>
+                        <p class="text-sm text-stone-600 mb-4">Practica al instante contra la máquina. Elegirá una palabra de nuestro diccionario en español.</p>
+                        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-800 text-xs mb-5">
+                            ✨ Más de 180 palabras clásicas y cotidianas listas para adivinar sin esperar a nadie.
+                        </div>
+                    </div>
+                    <button id="btn-play-solo" class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm shadow-sm transition-colors">
+                        Jugar vs. Máquina
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA 2: SALA DE ESPERA / CONFIGURACIÓN DE PALABRA -->
+        <section id="view-setup" class="hidden animate-fade-in">
+            <div class="bg-[#FFFCF7] border border-stone-200 rounded-2xl shadow-sm p-6 sm:p-8 max-w-2xl mx-auto text-center">
+                <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold uppercase tracking-wider mb-4">
+                    Preparando la ronda
+                </span>
+                
+                <!-- Panel de jugadores conectados -->
+                <div class="flex flex-wrap justify-center gap-4 mb-6">
+                    <div class="px-4 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm">
+                        <span class="text-stone-400 text-xs block uppercase">Guía (Escoge)</span>
+                        <strong id="setup-guide-name" class="text-stone-800">Esperando...</strong>
+                    </div>
+                    <div class="px-4 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm">
+                        <span class="text-stone-400 text-xs block uppercase">Adivinador</span>
+                        <strong id="setup-guesser-name" class="text-stone-800">Esperando...</strong>
+                    </div>
+                </div>
+
+                <!-- Contenido dinámico si eres el Guía -->
+                <div id="setup-guide-panel" class="hidden text-left bg-amber-50/60 border border-amber-200/80 rounded-2xl p-6 mt-4">
+                    <h3 class="font-serif-editorial text-2xl font-bold text-stone-900 mb-1">Escoge la palabra secreta</h3>
+                    <p class="text-sm text-stone-600 mb-4">Debe ser una sola palabra en español (sustantivo, verbo en infinitivo o adjetivo), sin espacios, y estar entre <strong>ábaco</strong> y <strong>zuzón</strong>.</p>
+                    
+                    <form id="form-set-secret" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">Palabra secreta</label>
+                            <input type="text" id="secret-word-input" autocomplete="off" placeholder="Ej. biblioteca, nube, quijote..."
+                                class="w-full px-4 py-3 rounded-xl border border-amber-300 bg-white text-stone-900 font-semibold text-lg focus:outline-none focus:ring-2 focus:ring-amber-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">Pista inicial (opcional)</label>
+                            <input type="text" id="initial-hint-input" maxlength="80" placeholder="Ej. Es algo que usas cuando llueve..."
+                                class="w-full px-4 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600">
+                        </div>
+                        <button type="submit" class="w-full py-3 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-semibold shadow-sm transition-colors">
+                            Fijar palabra e iniciar partida
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Contenido dinámico si eres el Adivinador esperando -->
+                <div id="setup-guesser-panel" class="hidden py-6">
+                    <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-amber-100 text-amber-700 mb-4">
+                        <svg class="w-7 h-7 animate-spin" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-serif-editorial text-2xl font-bold text-stone-900 mb-2">El Guía está pensando...</h3>
+                    <p class="text-sm text-stone-600 max-w-sm mx-auto">En cuanto el Guía elija la palabra secreta, el tablero aparecerá automáticamente para que hagas tu primer intento.</p>
+                </div>
+
+                <div class="mt-6 pt-5 border-t border-stone-200 flex justify-center">
+                    <button id="btn-leave-setup" class="text-xs font-semibold text-stone-500 hover:text-stone-800 underline underline-offset-4">
+                        Salir al inicio
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA 3: TABLERO DE JUEGO -->
+        <section id="view-game" class="hidden animate-fade-in space-y-6">
+            
+            <!-- Barra superior de estado del juego -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-[#FFFCF7] border border-stone-200 rounded-2xl px-5 py-3 shadow-sm">
+                <div class="flex items-center gap-3">
+                    <span id="game-role-badge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-100 text-amber-900">
+                        Rol
+                    </span>
+                    <span id="game-opponent-info" class="text-sm text-stone-600 font-medium">
+                        vs. Máquina
+                    </span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-sm">
+                        <span class="text-stone-400">Intentos:</span>
+                        <strong id="game-attempts-count" class="text-stone-900 font-mono text-base ml-1">0</strong>
+                    </div>
+                    <button id="btn-surrender" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 transition-colors">
+                        Rendirse
+                    </button>
+                    <button id="btn-leave-game" class="text-xs font-semibold text-stone-400 hover:text-red-600 transition-colors">
+                        Salir
+                    </button>
+                </div>
+            </div>
+
+            <!-- RANGO ALFABÉTICO PRINCIPAL -->
+            <div class="bg-[#FFFCF7] border border-stone-200 rounded-3xl p-6 sm:p-8 shadow-sm text-center relative overflow-hidden">
+                <p class="text-xs uppercase tracking-widest font-semibold text-stone-400 mb-4">Rango alfabético actual</p>
+                
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-2">
+                    <!-- Límite Inferior -->
+                    <div class="w-full sm:w-5/12 bg-stone-50 border border-stone-200 rounded-2xl py-4 px-3">
+                        <span class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">Después de</span>
+                        <span id="range-low" class="font-serif-editorial text-2xl sm:text-3xl font-bold text-stone-800 break-words">ábaco</span>
+                    </div>
+
+                    <!-- Flecha central -->
+                    <div class="flex items-center justify-center text-amber-600 font-mono text-xl font-bold select-none">
+                        <span class="hidden sm:inline">&larr;&rarr;</span>
+                        <span class="sm:hidden">&uarr;&darr;</span>
+                    </div>
+
+                    <!-- Límite Superior -->
+                    <div class="w-full sm:w-5/12 bg-stone-50 border border-stone-200 rounded-2xl py-4 px-3">
+                        <span class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">Antes de</span>
+                        <span id="range-high" class="font-serif-editorial text-2xl sm:text-3xl font-bold text-stone-800 break-words">zuzón</span>
+                    </div>
+                </div>
+
+                <!-- Barra de progreso visual del abecedario -->
+                <div class="mt-6">
+                    <div class="flex justify-between text-[10px] font-mono text-stone-400 uppercase mb-1 px-1">
+                        <span>A</span><span>D</span><span>G</span><span>J</span><span>M</span><span>P</span><span>S</span><span>V</span><span>Z</span>
+                    </div>
+                    <div class="relative w-full h-3.5 bg-stone-200/80 rounded-full overflow-hidden">
+                        <div id="range-progress-bar" class="absolute top-0 h-full bg-gradient-to-r from-amber-500 to-amber-700 rounded-full transition-all duration-500 ease-out" style="left: 0%; width: 100%;"></div>
+                    </div>
+                    <p id="range-distance-label" class="text-xs text-stone-500 mt-2">Todo el diccionario disponible</p>
+                </div>
+
+                <!-- Pista activa si existe -->
+                <div id="active-hint-box" class="hidden mt-5 bg-amber-50 border border-amber-200/80 rounded-xl px-4 py-2.5 text-sm text-amber-900 inline-flex items-center gap-2 max-w-full">
+                    <span>💡</span>
+                    <span id="active-hint-text" class="font-medium"></span>
+                </div>
+            </div>
+
+            <!-- BANNER DE VICTORIA O RENDICIÓN -->
+            <div id="victory-banner" class="hidden bg-emerald-50 border-2 border-emerald-300 rounded-3xl p-6 sm:p-8 text-center animate-fade-in">
+                <div id="end-banner-icon" class="text-4xl mb-2">🎉</div>
+                <h3 id="end-banner-title" class="font-serif-editorial text-3xl font-bold text-emerald-900 mb-2">¡Palabra encontrada!</h3>
+                <p id="end-banner-message" class="text-emerald-800 text-base mb-4">
+                    La palabra secreta era <strong id="victory-word" class="font-serif-editorial text-xl underline decoration-emerald-400"></strong>, descubierta en <strong id="victory-attempts"></strong> intentos.
+                </p>
+                <div class="flex flex-wrap justify-center gap-3 mt-5">
+                    <button id="btn-new-round-swap" class="px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm shadow-sm transition-colors">
+                        Nueva ronda (Intercambiar roles)
+                    </button>
+                    <button id="btn-new-round-same" class="px-6 py-3 rounded-xl bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-800 font-semibold text-sm transition-colors">
+                        Volver a jugar igual
+                    </button>
+                </div>
+            </div>
+
+            <!-- ZONA DE ACCIÓN: ADIVINADOR -->
+            <div id="action-guesser" class="hidden bg-[#FFFCF7] border border-stone-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                <form id="form-guess" class="flex flex-col sm:flex-row gap-3">
+                    <input type="text" id="guess-input" autocomplete="off" placeholder="Escribe una palabra dentro del rango..."
+                        class="flex-grow px-4 py-3.5 rounded-xl border border-stone-300 bg-white text-stone-900 text-base font-medium focus:outline-none focus:ring-2 focus:ring-amber-600">
+                    <button type="submit" class="px-7 py-3.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-semibold text-sm shadow-sm transition-colors whitespace-nowrap">
+                        Probar palabra
+                    </button>
+                </form>
+                <p id="guess-feedback" class="text-xs text-stone-500 mt-2.5 h-4"></p>
+            </div>
+
+            <!-- ZONA DE ACCIÓN: GUÍA -->
+            <div id="action-guide" class="hidden bg-amber-50/70 border border-amber-200 rounded-2xl p-5 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <span class="text-xs uppercase tracking-wider font-semibold text-amber-800 block">Tu palabra secreta</span>
+                        <strong id="guide-secret-display" class="font-serif-editorial text-2xl sm:text-3xl text-stone-900"></strong>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="hidden sm:inline text-xs bg-white/80 border border-amber-200 text-amber-900 px-3 py-1.5 rounded-xl font-medium">
+                            El rango se actualiza automáticamente
+                        </span>
+                        <button id="btn-guide-reveal" class="text-xs font-semibold px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-amber-900 hover:bg-amber-100 transition-colors">
+                            Revelar palabra
+                        </button>
+                    </div>
+                </div>
+                <form id="form-send-hint" class="flex flex-col sm:flex-row gap-2 pt-3 border-t border-amber-200/60">
+                    <input type="text" id="guide-hint-input" maxlength="80" placeholder="¿Se atascó? Envía una pista opcional..."
+                        class="flex-grow px-3.5 py-2.5 rounded-xl border border-amber-300 bg-white text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-600">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-sm font-semibold transition-colors whitespace-nowrap">
+                        Enviar pista
+                    </button>
+                </form>
+            </div>
+
+            <!-- HISTORIAL DE INTENTOS -->
+            <div class="bg-[#FFFCF7] border border-stone-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <h4 class="font-serif-editorial text-lg font-bold text-stone-800">Historial de intentos</h4>
+                    <span class="text-xs text-stone-400">Más recientes arriba</span>
+                </div>
+                <ul id="history-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                    <li id="history-empty" class="text-center py-6 text-sm text-stone-400 italic">
+                        Aún no hay intentos. ¡Empieza acotando el diccionario!
+                    </li>
+                </ul>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Pie de página -->
+    <footer class="border-t border-stone-200/70 py-5 text-center text-xs text-stone-400">
+        Inspirado en el clásico juego de mesa y viaje «Entre ábaco y zuzón».
+    </footer>
+
+    <!-- Lógica con Firebase -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Diccionario integrado para modo solo vs. máquina
+        const SOLO_DICTIONARY = [
+            "abeja", "abrigo", "acero", "acordeón", "admirar", "aduana", "agua", "ajedrez", "albahaca", "alcalde",
+            "aldea", "alegría", "alfombra", "almirante", "almohada", "alquiler", "amanecer", "ámbar", "amigo", "ancla",
+            "ángel", "antena", "año", "aplauso", "árbol", "archivo", "arena", "armario", "aroma", "arroyo",
+            "artista", "asombro", "atardecer", "atlas", "aurora", "aventura", "avión", "azafrán", "azúcar", "bahía",
+            "bailar", "balcón", "ballena", "bambú", "bandera", "barco", "barrio", "basura", "batalla", "baúl",
+            "belleza", "biblioteca", "bicicleta", "bigote", "billete", "bisagra", "blanco", "bodega", "boleto", "bosque",
+            "botella", "brisa", "bronce", "brújula", "bufanda", "búho", "caballo", "cabaña", "café", "caja",
+            "calendario", "calle", "camino", "campana", "canción", "canguro", "cañón", "capítulo", "caracol", "carpeta",
+            "carta", "cascada", "castillo", "catedral", "cebra", "cedro", "ceniza", "cereza", "cielo", "ciencia",
+            "cilindro", "cine", "cinturón", "ciruela", "ciudad", "clarinete", "clavel", "clima", "cobre", "cocina",
+            "colibrí", "colina", "collar", "columna", "cometa", "compás", "conejo", "coral", "corazón", "corona",
+            "correo", "cortina", "cosecha", "cristal", "cuaderno", "cuadro", "cuchara", "cueva", "cumbre", "cuna",
+            "dama", "danza", "delfín", "desierto", "destino", "diamante", "diario", "dibujo", "diccionario", "diente",
+            "dinosaurio", "diploma", "disfraz", "dolor", "domingo", "dragón", "duende", "dulce", "eco", "edificio",
+            "elefante", "enigma", "ensalada", "equipaje", "escalera", "escudo", "esfera", "espejo", "espiga", "estrella",
+            "fábrica", "fábula", "farol", "faro", "fiesta", "flauta", "flecha", "flor", "fuego", "fuente",
+            "gacela", "galaxia", "gaviota", "girasol", "globo", "golondrina", "grillo", "guitarra", "harina", "hechizo",
+            "helado", "herradura", "hielo", "historia", "hoguera", "horizonte", "huerta", "huracán", "idea", "iglesia",
+            "imán", "invierno", "isla", "jardín", "jazmín", "jirafa", "juguete", "lago", "lámpara", "lápiz",
+            "león", "leyenda", "libro", "linterna", "llave", "lluvia", "luna", "madera", "magia", "maleta",
+            "manzana", "mapa", "mariposa", "martillo", "máscara", "medalla", "melodía", "memoria", "mercado", "mirador",
+            "molino", "moneda", "montaña", "mosaico", "muralla", "música", "naranja", "nube", "océano", "olivo",
+            "otoño", "palacio", "paloma", "paraguas", "pasaporte", "película", "perfume", "piano", "piedra", "pintura",
+            "pirata", "planeta", "pluma", "poema", "puente", "puerto", "queso", "quijote", "radio", "reloj",
+            "retrato", "río", "roble", "rosa", "rueda", "sábana", "sandía", "secreto", "semilla", "sendero",
+            "sirena", "sombra", "sonrisa", "susurro", "taller", "tango", "taza", "teatro", "telescopio", "tesoro",
+            "tijera", "tormenta", "torre", "trébol", "trompeta", "universo", "uvas", "valle", "velero", "ventana",
+            "verano", "violín", "volcán", "viento", "zafiro", "zapato", "zarzamora", "zorro"
+        ];
+
+        // Configuración de entorno y Firebase
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'entre-abaco-y-zuzon';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+
+        // Estado local de la aplicación
+        let state = {
+            mode: null, // 'online' | 'solo'
+            roomCode: null,
+            myName: '',
+            myRole: null, // 'guide' | 'guesser'
+            unsubscribeRoom: null,
+            // Datos de partida solo
+            soloData: null
+        };
+
+        // Referencias DOM
+        const views = {
+            lobby: document.getElementById('view-lobby'),
+            setup: document.getElementById('view-setup'),
+            game: document.getElementById('view-game')
+        };
+
+        // Inicialización de Firebase
+        async function initFirebase() {
+            const authStatusEl = document.getElementById('auth-status');
+            try {
+                if (typeof __firebase_config === 'undefined') {
+                    authStatusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-stone-400"></span> Modo local activo (sin servidor online)`;
+                    return;
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                authStatusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Listo para partidas online y en solitario`;
+            } catch (err) {
+                console.error("Error de inicialización:", err);
+                authStatusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-400"></span> Sin conexión online (puedes jugar solo)`;
+            }
+        }
+
+        // Utilidades de UI
+        function showView(viewName) {
+            Object.values(views).forEach(v => v.classList.add('hidden'));
+            views[viewName].classList.remove('hidden');
+            const badge = document.getElementById('room-badge');
+            if (state.mode === 'online' && state.roomCode && viewName !== 'lobby') {
+                badge.classList.remove('hidden');
+                badge.classList.add('flex');
+                document.getElementById('room-code-display').textContent = state.roomCode;
+            } else {
+                badge.classList.add('hidden');
+                badge.classList.remove('flex');
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const colors = {
+                info: 'bg-stone-800 text-white border-stone-700',
+                error: 'bg-red-700 text-white border-red-600',
+                success: 'bg-emerald-700 text-white border-emerald-600',
+                warning: 'bg-amber-700 text-white border-amber-600'
+            };
+            el.className = `${colors[type] || colors.info} border px-4 py-3 rounded-xl shadow-lg text-sm font-medium pointer-events-auto animate-fade-in`;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        // Diálogo de confirmación personalizado (reemplazo de confirm)
+        function showConfirmModal(title, message, confirmText = 'Confirmar', onConfirm) {
+            const modal = document.getElementById('custom-modal');
+            const titleEl = document.getElementById('modal-title');
+            const msgEl = document.getElementById('modal-message');
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            const cancelBtn = document.getElementById('modal-cancel-btn');
+
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+            confirmBtn.textContent = confirmText;
+            cancelBtn.classList.remove('hidden');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                cancelBtn.classList.add('hidden');
+                confirmBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+
+            cancelBtn.onclick = cleanup;
+            confirmBtn.onclick = () => {
+                cleanup();
+                if (typeof onConfirm === 'function') onConfirm();
+            };
+        }
+
+        function normalizeWord(word) {
+            return word.trim().toLowerCase();
+        }
+
+        function isValidSpanishWord(word) {
+            // Permite una sola palabra con letras españolas, acentos y ñ
+            return /^[a-záéíóúüñ]+$/i.test(word);
+        }
+
+        function compareWords(a, b) {
+            return normalizeWord(a).localeCompare(normalizeWord(b), 'es');
+        }
+
+        function wordToAlphabetPosition(word) {
+            // Convierte las primeras 3 letras en un porcentaje aproximado (0 a 100) entre "ábaco" y "zuzón"
+            const alphabet = 'abcdefghijklmnñopqrstuvwxyz';
+            const clean = normalizeWord(word).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            let val = 0;
+            let weight = 1;
+            for (let i = 0; i < Math.min(clean.length, 3); i++) {
+                const idx = alphabet.indexOf(clean[i]);
+                const pos = idx >= 0 ? idx : 0;
+                val += (pos / (alphabet.length - 1)) * weight;
+                weight *= 0.08;
+            }
+            const maxVal = 1 + 0.08 + 0.0064;
+            return Math.max(0, Math.min(100, (val / maxVal) * 100));
+        }
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 5; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        function getPlayerName() {
+            const input = document.getElementById('player-name').value.trim();
+            if (!input) {
+                showToast('Por favor, escribe tu nombre antes de empezar.', 'warning');
+                document.getElementById('player-name').focus();
+                return null;
+            }
+            return input;
+        }
+
+        function getRoomDocRef(code) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+        }
+
+        // Renderizado del tablero (compartido entre modo online y modo solo)
+        function renderGameBoard(data) {
+            const isGuide = state.myRole === 'guide';
+            const isSolo = state.mode === 'solo';
+
+            // Encabezado de rol y oponente
+            const roleBadge = document.getElementById('game-role-badge');
+            roleBadge.textContent = isGuide ? '✍️ Guía' : '🔍 Adivinador';
+            roleBadge.className = isGuide
+                ? 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-100 text-amber-900'
+                : 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-stone-200 text-stone-800';
+
+            const opponentName = isSolo
+                ? 'Máquina (Diccionario)'
+                : (isGuide ? (data.guesserName || 'Esperando...') : (data.guideName || 'Guía'));
+            document.getElementById('game-opponent-info').textContent = `vs. ${opponentName}`;
+            document.getElementById('game-attempts-count').textContent = (data.guesses || []).length;
+
+            // Rango
+            const low = data.low || 'ábaco';
+            const high = data.high || 'zuzón';
+            document.getElementById('range-low').textContent = low;
+            document.getElementById('range-high').textContent = high;
+
+            // Barra de progreso
+            const lowPos = wordToAlphabetPosition(low);
+            const highPos = wordToAlphabetPosition(high);
+            const barLeft = Math.min(lowPos, highPos);
+            const barWidth = Math.max(2, Math.abs(highPos - lowPos));
+            const progressBar = document.getElementById('range-progress-bar');
+            progressBar.style.left = `${barLeft}%`;
+            progressBar.style.width = `${barWidth}%`;
+
+            const distEl = document.getElementById('range-distance-label');
+            if (data.status === 'won') {
+                distEl.textContent = '¡Rango completado con éxito!';
+            } else if (data.status === 'surrendered') {
+                distEl.textContent = 'Ronda finalizada — palabra revelada';
+            } else if (barWidth > 90) {
+                distEl.textContent = 'Todo el diccionario disponible';
+            } else if (barWidth > 40) {
+                distEl.textContent = `Acotado al ${Math.round(barWidth)}% del diccionario`;
+            } else {
+                distEl.textContent = `¡Muy cerca! Solo el ${Math.max(1, Math.round(barWidth))}% del diccionario`;
+            }
+
+            // Pista
+            const hintBox = document.getElementById('active-hint-box');
+            if (data.hint) {
+                hintBox.classList.remove('hidden');
+                document.getElementById('active-hint-text').textContent = `Pista: ${data.hint}`;
+            } else {
+                hintBox.classList.add('hidden');
+            }
+
+            // Paneles de acción vs Victoria / Rendición
+            const victoryBanner = document.getElementById('victory-banner');
+            const endIcon = document.getElementById('end-banner-icon');
+            const endTitle = document.getElementById('end-banner-title');
+            const endMessage = document.getElementById('end-banner-message');
+            const btnSwap = document.getElementById('btn-new-round-swap');
+            const btnSame = document.getElementById('btn-new-round-same');
+            const btnSurrenderTop = document.getElementById('btn-surrender');
+            const actionGuesser = document.getElementById('action-guesser');
+            const actionGuide = document.getElementById('action-guide');
+
+            const isEnded = data.status === 'won' || data.status === 'surrendered';
+
+            if (isEnded) {
+                victoryBanner.classList.remove('hidden');
+                actionGuesser.classList.add('hidden');
+                actionGuide.classList.add('hidden');
+                btnSurrenderTop.classList.add('hidden');
+
+                const attemptsCount = (data.guesses || []).filter(g => g.result !== 'revealed').length;
+
+                if (data.status === 'won') {
+                    victoryBanner.className = 'bg-emerald-50 border-2 border-emerald-300 rounded-3xl p-6 sm:p-8 text-center animate-fade-in';
+                    endIcon.textContent = '🎉';
+                    endTitle.className = 'font-serif-editorial text-3xl font-bold text-emerald-900 mb-2';
+                    endTitle.textContent = '¡Palabra encontrada!';
+                    endMessage.className = 'text-emerald-800 text-base mb-4';
+                    endMessage.innerHTML = `La palabra secreta era <strong class="font-serif-editorial text-xl underline decoration-emerald-400">${data.secretWord}</strong>, descubierta en <strong>${attemptsCount}</strong> intentos.`;
+                    btnSwap.className = 'px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm shadow-sm transition-colors';
+                    btnSame.className = 'px-6 py-3 rounded-xl bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-800 font-semibold text-sm transition-colors';
+                } else {
+                    victoryBanner.className = 'bg-amber-50 border-2 border-amber-300 rounded-3xl p-6 sm:p-8 text-center animate-fade-in';
+                    endIcon.textContent = '🏳️';
+                    endTitle.className = 'font-serif-editorial text-3xl font-bold text-amber-900 mb-2';
+                    if (data.revealedBy === 'guide') {
+                        endTitle.textContent = 'Palabra revelada';
+                        endMessage.innerHTML = `El Guía ha decidido revelar la palabra secreta: <strong class="font-serif-editorial text-xl underline decoration-amber-400">${data.secretWord}</strong> (tras <strong>${attemptsCount}</strong> intentos).`;
+                    } else {
+                        endTitle.textContent = isGuide ? 'El adivinador se rindió' : 'Te rendiste';
+                        endMessage.innerHTML = `La palabra secreta era <strong class="font-serif-editorial text-xl underline decoration-amber-400">${data.secretWord}</strong> (tras <strong>${attemptsCount}</strong> intentos).`;
+                    }
+                    endMessage.className = 'text-amber-800 text-base mb-4';
+                    btnSwap.className = 'px-6 py-3 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-semibold text-sm shadow-sm transition-colors';
+                    btnSame.className = 'px-6 py-3 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold text-sm transition-colors';
+                }
+
+                btnSwap.classList.toggle('hidden', isSolo);
+            } else {
+                victoryBanner.classList.add('hidden');
+                btnSurrenderTop.classList.remove('hidden');
+                btnSurrenderTop.textContent = isGuide ? 'Revelar palabra' : 'Rendirse';
+                if (isGuide) {
+                    actionGuide.classList.remove('hidden');
+                    actionGuesser.classList.add('hidden');
+                    document.getElementById('guide-secret-display').textContent = data.secretWord;
+                } else {
+                    actionGuesser.classList.remove('hidden');
+                    actionGuide.classList.add('hidden');
+                }
+            }
+
+            // Historial de intentos (más recientes arriba)
+            const listEl = document.getElementById('history-list');
+            const guesses = data.guesses || [];
+            if (guesses.length === 0) {
+                listEl.innerHTML = `<li class="text-center py-6 text-sm text-stone-400 italic">Aún no hay intentos. ¡Empieza acotando el diccionario!</li>`;
+            } else {
+                listEl.innerHTML = '';
+                [...guesses].reverse().forEach((g, idx) => {
+                    const attemptNum = guesses.length - idx;
+                    const li = document.createElement('li');
+                    let badgeHtml = '';
+                    let rowBg = 'bg-white border-stone-200';
+                    if (g.result === 'exact') {
+                        badgeHtml = `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold">✓ ¡Exacta!</span>`;
+                        rowBg = 'bg-emerald-50 border-emerald-200';
+                    } else if (g.result === 'revealed') {
+                        badgeHtml = `<span class="px-2.5 py-1 rounded-lg bg-amber-200 text-amber-900 text-xs font-bold">🏳️ Revelada</span>`;
+                        rowBg = 'bg-amber-50 border-amber-200';
+                    } else if (g.result === 'after') {
+                        badgeHtml = `<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-semibold">↑ Está después</span>`;
+                    } else {
+                        badgeHtml = `<span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900 text-xs font-semibold">↓ Está antes</span>`;
+                    }
+
+                    li.className = `flex items-center justify-between px-4 py-2.5 rounded-xl border ${rowBg}`;
+                    li.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <span class="font-mono text-xs text-stone-400 w-5">#${attemptNum}</span>
+                            <span class="font-semibold text-stone-800">${g.word}</span>
+                        </div>
+                        ${badgeHtml}
+                    `;
+                    listEl.appendChild(li);
+                });
+            }
+        }
+
+        // Escucha en tiempo real de sala online
+        function subscribeToRoom(code) {
+            if (state.unsubscribeRoom) {
+                state.unsubscribeRoom();
+                state.unsubscribeRoom = null;
+            }
+            const ref = getRoomDocRef(code);
+            let previouslyWon = false;
+
+            state.unsubscribeRoom = onSnapshot(ref, (snap) => {
+                if (!snap.exists()) {
+                    showToast('La sala ya no existe.', 'error');
+                    leaveToLobby();
+                    return;
+                }
+                const data = snap.data();
+
+                // Determinar mi rol según mi uid
+                if (data.guideUid === currentUser.uid) {
+                    state.myRole = 'guide';
+                } else if (data.guesserUid === currentUser.uid) {
+                    state.myRole = 'guesser';
+                }
+
+                if (data.status === 'setup') {
+                    showView('setup');
+                    document.getElementById('setup-guide-name').textContent = data.guideName || 'Esperando jugador...';
+                    document.getElementById('setup-guesser-name').textContent = data.guesserName || 'Esperando jugador...';
+                    document.getElementById('setup-guide-panel').classList.toggle('hidden', state.myRole !== 'guide');
+                    document.getElementById('setup-guesser-panel').classList.toggle('hidden', state.myRole === 'guide');
+                    previouslyWon = false;
+                } else {
+                    showView('game');
+                    renderGameBoard(data);
+                    if (data.status === 'won' && !previouslyWon) {
+                        previouslyWon = true;
+                        launchConfetti();
+                    }
+                }
+            }, (error) => {
+                console.error("Error escuchando sala:", error);
+                showToast('Error de conexión con la sala.', 'error');
+            });
+        }
+
+        // Acciones: Crear sala online
+        document.getElementById('btn-create-room').addEventListener('click', async () => {
+            const name = getPlayerName();
+            if (!name) return;
+            if (!db || !currentUser) {
+                showToast('No hay conexión online disponible. ¡Prueba el modo solo!', 'error');
+                return;
+            }
+            const role = document.querySelector('input[name="create-role"]:checked').value;
+            const code = generateRoomCode();
+            state.mode = 'online';
+            state.roomCode = code;
+            state.myName = name;
+            state.myRole = role;
+
+            const roomData = {
+                code,
+                status: 'setup',
+                guideUid: role === 'guide' ? currentUser.uid : null,
+                guideName: role === 'guide' ? name : null,
+                guesserUid: role === 'guesser' ? currentUser.uid : null,
+                guesserName: role === 'guesser' ? name : null,
+                secretWord: null,
+                hint: '',
+                low: 'ábaco',
+                high: 'zuzón',
+                guesses: [],
+                createdAt: Date.now()
+            };
+
+            try {
+                await setDoc(getRoomDocRef(code), roomData);
+                showToast(`Sala ${code} creada. ¡Comparte el código!`, 'success');
+                subscribeToRoom(code);
+            } catch (err) {
+                console.error(err);
+                showToast('No se pudo crear la sala.', 'error');
+            }
+        });
+
+        // Acciones: Unirse a sala online
+        document.getElementById('btn-join-room').addEventListener('click', async () => {
+            const name = getPlayerName();
+            if (!name) return;
+            if (!db || !currentUser) {
+                showToast('No hay conexión online disponible. ¡Prueba el modo solo!', 'error');
+                return;
+            }
+            const code = document.getElementById('join-code-input').value.trim().toUpperCase();
+            if (code.length < 4) {
+                showToast('Introduce un código de sala válido.', 'warning');
+                return;
+            }
+
+            try {
+                const ref = getRoomDocRef(code);
+                const snap = await getDoc(ref);
+                if (!snap.exists()) {
+                    showToast(`La sala ${code} no existe.`, 'error');
+                    return;
+                }
+                const data = snap.data();
+                const updates = {};
+
+                if (data.guideUid === currentUser.uid || data.guesserUid === currentUser.uid) {
+                    // Ya estaba en la sala
+                } else if (!data.guesserUid) {
+                    updates.guesserUid = currentUser.uid;
+                    updates.guesserName = name;
+                } else if (!data.guideUid) {
+                    updates.guideUid = currentUser.uid;
+                    updates.guideName = name;
+                } else {
+                    showToast('La sala ya está completa (2 jugadores).', 'error');
+                    return;
+                }
+
+                if (Object.keys(updates).length > 0) {
+                    await updateDoc(ref, updates);
+                }
+
+                state.mode = 'online';
+                state.roomCode = code;
+                state.myName = name;
+                showToast(`Te has unido a la sala ${code}.`, 'success');
+                subscribeToRoom(code);
+            } catch (err) {
+                console.error(err);
+                showToast('Error al unirse a la sala.', 'error');
+            }
+        });
+
+        // Acción: Jugar solo vs Máquina
+        document.getElementById('btn-play-solo').addEventListener('click', () => {
+            const name = document.getElementById('player-name').value.trim() || 'Jugador';
+            state.mode = 'solo';
+            state.myName = name;
+            state.myRole = 'guesser';
+            startSoloRound();
+        });
+
+        function startSoloRound() {
+            const randomWord = SOLO_DICTIONARY[Math.floor(Math.random() * SOLO_DICTIONARY.length)];
+            state.soloData = {
+                status: 'playing',
+                secretWord: randomWord,
+                hint: '',
+                low: 'ábaco',
+                high: 'zuzón',
+                guesses: []
+            };
+            showView('game');
+            renderGameBoard(state.soloData);
+            document.getElementById('guess-input').value = '';
+            document.getElementById('guess-input').focus();
+            showToast('La máquina ha elegido una palabra secreta. ¡Suerte!', 'info');
+        }
+
+        // Acción: Guía fija la palabra secreta
+        document.getElementById('form-set-secret').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const rawWord = document.getElementById('secret-word-input').value.trim();
+            const word = normalizeWord(rawWord);
+            const hint = document.getElementById('initial-hint-input').value.trim();
+
+            if (!isValidSpanishWord(word)) {
+                showToast('Escribe una sola palabra válida en español (sin espacios ni números).', 'warning');
+                return;
+            }
+            if (compareWords(word, 'ábaco') <= 0 || compareWords(word, 'zuzón') >= 0) {
+                showToast('La palabra debe estar alfabéticamente entre "ábaco" y "zuzón".', 'warning');
+                return;
+            }
+
+            try {
+                await updateDoc(getRoomDocRef(state.roomCode), {
+                    secretWord: word,
+                    hint: hint,
+                    status: 'playing',
+                    low: 'ábaco',
+                    high: 'zuzón',
+                    guesses: []
+                });
+                document.getElementById('secret-word-input').value = '';
+                document.getElementById('initial-hint-input').value = '';
+            } catch (err) {
+                console.error(err);
+                showToast('No se pudo guardar la palabra.', 'error');
+            }
+        });
+
+        // Acción: Adivinador envía un intento
+        document.getElementById('form-guess').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const inputEl = document.getElementById('guess-input');
+            const feedbackEl = document.getElementById('guess-feedback');
+            const word = normalizeWord(inputEl.value);
+
+            if (!isValidSpanishWord(word)) {
+                feedbackEl.textContent = 'Introduce una sola palabra válida en español (sin espacios).';
+                feedbackEl.className = 'text-xs text-red-600 mt-2.5 h-4';
+                return;
+            }
+
+            const isSolo = state.mode === 'solo';
+            let data = isSolo ? state.soloData : null;
+
+            if (!isSolo) {
+                const snap = await getDoc(getRoomDocRef(state.roomCode));
+                if (!snap.exists()) return;
+                data = snap.data();
+            }
+
+            if (data.status !== 'playing') return;
+
+            // Validar estrictamente dentro del rango actual
+            if (compareWords(word, data.low) <= 0 || compareWords(word, data.high) >= 0) {
+                feedbackEl.textContent = `«${word}» está fuera del rango (${data.low} – ${data.high}). No gasta intento.`;
+                feedbackEl.className = 'text-xs text-amber-700 font-medium mt-2.5 h-4';
+                return;
+            }
+
+            feedbackEl.textContent = '';
+            const cmp = compareWords(data.secretWord, word);
+            let result = 'exact';
+            let newLow = data.low;
+            let newHigh = data.high;
+            let newStatus = 'playing';
+
+            if (cmp === 0) {
+                result = 'exact';
+                newStatus = 'won';
+            } else if (cmp > 0) {
+                // La secreta está después
+                result = 'after';
+                newLow = word;
+            } else {
+                // La secreta está antes
+                result = 'before';
+                newHigh = word;
+            }
+
+            const newGuess = { word, result, timestamp: Date.now() };
+            const updatedGuesses = [...(data.guesses || []), newGuess];
+            inputEl.value = '';
+            inputEl.focus();
+
+            if (isSolo) {
+                state.soloData = {
+                    ...state.soloData,
+                    low: newLow,
+                    high: newHigh,
+                    status: newStatus,
+                    guesses: updatedGuesses
+                };
+                renderGameBoard(state.soloData);
+                if (newStatus === 'won') {
+                    launchConfetti();
+                }
+            } else {
+                try {
+                    await updateDoc(getRoomDocRef(state.roomCode), {
+                        low: newLow,
+                        high: newHigh,
+                        status: newStatus,
+                        guesses: updatedGuesses
+                    });
+                } catch (err) {
+                    console.error(err);
+                    showToast('Error al enviar tu intento.', 'error');
+                }
+            }
+        });
+
+        // Acción: Guía envía pista
+        document.getElementById('form-send-hint').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const hintInput = document.getElementById('guide-hint-input');
+            const hint = hintInput.value.trim();
+            if (!hint) return;
+            try {
+                await updateDoc(getRoomDocRef(state.roomCode), { hint });
+                hintInput.value = '';
+                showToast('Pista enviada al adivinador.', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Error al enviar la pista.', 'error');
+            }
+        });
+
+        // Acción: Rendirse / Revelar palabra (con confirmación)
+        async function handleSurrenderOrReveal() {
+            const isGuide = state.myRole === 'guide';
+            const title = isGuide ? '¿Revelar la palabra secreta?' : '¿Rendirse en esta ronda?';
+            const message = isGuide
+                ? 'Esto terminará la partida actual y mostrará la palabra secreta al adivinador.'
+                : 'Se revelará la palabra secreta y finalizará esta ronda. ¿Estás seguro?';
+            const confirmText = isGuide ? 'Sí, revelar' : 'Sí, rendirme';
+
+            showConfirmModal(title, message, confirmText, async () => {
+                const isSolo = state.mode === 'solo';
+                const revealedBy = isGuide ? 'guide' : 'guesser';
+
+                if (isSolo) {
+                    const entry = {
+                        word: state.soloData.secretWord,
+                        result: 'revealed',
+                        timestamp: Date.now()
+                    };
+                    state.soloData = {
+                        ...state.soloData,
+                        status: 'surrendered',
+                        revealedBy: 'guesser',
+                        guesses: [...(state.soloData.guesses || []), entry]
+                    };
+                    renderGameBoard(state.soloData);
+                    showToast(`La palabra era «${state.soloData.secretWord}».`, 'warning');
+                } else {
+                    try {
+                        const ref = getRoomDocRef(state.roomCode);
+                        const snap = await getDoc(ref);
+                        if (!snap.exists()) return;
+                        const data = snap.data();
+                        if (data.status !== 'playing') return;
+
+                        const entry = {
+                            word: data.secretWord,
+                            result: 'revealed',
+                            timestamp: Date.now()
+                        };
+                        await updateDoc(ref, {
+                            status: 'surrendered',
+                            revealedBy,
+                            guesses: [...(data.guesses || []), entry]
+                        });
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Error al finalizar la ronda.', 'error');
+                    }
+                }
+            });
+        }
+
+        document.getElementById('btn-surrender').addEventListener('click', handleSurrenderOrReveal);
+        document.getElementById('btn-guide-reveal').addEventListener('click', handleSurrenderOrReveal);
+
+        // Botones de nueva ronda
+        document.getElementById('btn-new-round-swap').addEventListener('click', async () => {
+            if (state.mode !== 'online') return;
+            try {
+                const ref = getRoomDocRef(state.roomCode);
+                const snap = await getDoc(ref);
+                if (!snap.exists()) return;
+                const d = snap.data();
+                await updateDoc(ref, {
+                    status: 'setup',
+                    guideUid: d.guesserUid,
+                    guideName: d.guesserName,
+                    guesserUid: d.guideUid,
+                    guesserName: d.guideName,
+                    secretWord: null,
+                    hint: '',
+                    revealedBy: null,
+                    low: 'ábaco',
+                    high: 'zuzón',
+                    guesses: []
+                });
+            } catch (err) {
+                showToast('Error al reiniciar la ronda.', 'error');
+            }
+        });
+
+        document.getElementById('btn-new-round-same').addEventListener('click', async () => {
+            if (state.mode === 'solo') {
+                startSoloRound();
+                return;
+            }
+            try {
+                await updateDoc(getRoomDocRef(state.roomCode), {
+                    status: 'setup',
+                    secretWord: null,
+                    hint: '',
+                    revealedBy: null,
+                    low: 'ábaco',
+                    high: 'zuzón',
+                    guesses: []
+                });
+            } catch (err) {
+                showToast('Error al reiniciar la ronda.', 'error');
+            }
+        });
+
+        document.getElementById('btn-new-round-same').addEventListener('click', async () => {
+            if (state.mode === 'solo') {
+                startSoloRound();
+                return;
+            }
+            try {
+                await updateDoc(getRoomDocRef(state.roomCode), {
+                    status: 'setup',
+                    secretWord: null,
+                    hint: '',
+                    low: 'ábaco',
+                    high: 'zuzón',
+                    guesses: []
+                });
+            } catch (err) {
+                showToast('Error al reiniciar la ronda.', 'error');
+            }
+        });
+
+        // Copiar código de sala (compatible con iframe)
+        document.getElementById('copy-code-btn').addEventListener('click', () => {
+            const temp = document.createElement('input');
+            temp.value = state.roomCode;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast(`Código ${state.roomCode} copiado al portapapeles.`, 'info');
+        });
+
+        // Salir al lobby
+        function leaveToLobby() {
+            if (state.unsubscribeRoom) {
+                state.unsubscribeRoom();
+                state.unsubscribeRoom = null;
+            }
+            state.mode = null;
+            state.roomCode = null;
+            state.myRole = null;
+            state.soloData = null;
+            showView('lobby');
+        }
+
+        document.getElementById('btn-leave-setup').addEventListener('click', leaveToLobby);
+        document.getElementById('btn-leave-game').addEventListener('click', leaveToLobby);
+        document.getElementById('header-home-btn').addEventListener('click', leaveToLobby);
+
+        // Animación ligera de confeti
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const pieces = [];
+            const colors = ['#B45309', '#D97706', '#047857', '#10B981', '#F59E0B', '#78350F'];
+            for (let i = 0; i < 110; i++) {
+                pieces.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * -canvas.height * 0.5,
+                    w: 6 + Math.random() * 6,
+                    h: 8 + Math.random() * 8,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    vy: 2.5 + Math.random() * 3.5,
+                    vx: (Math.random() - 0.5) * 2.5,
+                    rot: Math.random() * Math.PI * 2,
+                    vrot: (Math.random() - 0.5) * 0.15
+                });
+            }
+
+            let frames = 0;
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.y += p.vy;
+                    p.x += p.vx;
+                    p.rot += p.vrot;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+                frames++;
+                if (frames < 180) {
+                    requestAnimationFrame(draw);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            draw();
+        }
+
+        // Inicio
+        initFirebase();
+    </script>
+</body>
+</html>
